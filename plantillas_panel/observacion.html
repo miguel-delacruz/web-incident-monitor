@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Observación · {{ site.name }}{% endblock %}
+{% macro shot(item, heading, links) %}
+  <article class="surface evidence">
+    <h2>{{ heading }}</h2>
+    {% if item %}
+      <p>{{ item.observed_at_utc|utc }} · {{ 'HTTP ' ~ item.status_code if item.status_code else 'Sin respuesta HTTP' }}</p>
+      {% if item.screenshot_file %}<a href="{{ url_for('dashboard_capture', observation_id=item.id) }}" class="capture">
+        <img src="{{ url_for('dashboard_capture', observation_id=item.id) }}" alt="Captura de {{ heading|lower }}" width="1365" height="768">
+      </a>{% else %}<div class="capture-empty">Captura no disponible</div>{% endif %}
+      <details><summary>Texto y enlaces</summary>
+        <p>{{ item.visible_text or 'Sin texto extraído.' }}</p>
+        {% for link in links %}<p class="extracted-link">{{ link.label }}<small>{{ link.url }}</small></p>{% endfor %}
+      </details>
+    {% else %}<div class="capture-empty">Sin referencia aprobada</div>{% endif %}
+  </article>
+{% endmacro %}
+{% block content %}
+<div class="heading">
+  <a href="{{ url_for('dashboard_site', site_id=site.id) }}">{{ site.name }}</a>
+  <h1>Observación de contenido</h1>
+  <p>{{ status }} · {{ observation.final_url or observation.requested_url }}</p>
+</div>
+<div class="pair">
+  {{ shot(before, 'Referencia v' ~ reference.version if reference else 'Referencia', before_links) }}
+  {{ shot(observation, 'Observación actual', after_links) }}
+</div>
+<section class="surface">
+  <header class="section-head">
+    <h2>Análisis de contenido</h2>
+    {% if reference %}<div class="action-group">
+      <form data-action action="{{ url_for('analyze_from_dashboard', observation_id=observation.id) }}" method="post">
+        <button type="submit"{% if openrouter_enabled %} class="secondary"{% endif %}>Analizar en simulación</button><p role="status" class="feedback"></p>
+      </form>
+      {% if openrouter_enabled %}<form data-action action="{{ url_for('analyze_from_dashboard', observation_id=observation.id) }}" method="post">
+        <input type="hidden" name="source" value="openrouter">
+        <button type="submit">Analizar con OpenRouter</button><p role="status" class="feedback"></p>
+      </form>{% endif %}
+    </div>{% endif %}
+  </header>
+  {% if openrouter_enabled %}<p>OpenRouter recibe las dos capturas y los datos de la comparación. Una consulta nueva puede consumir saldo.</p>{% endif %}
+  {% if analysis %}
+    <p>{{ analysis.state }} · {{ analysis.source }} · {{ analysis.model }} · Prompt v{{ analysis.prompt_version }} · {{ analysis.started_at_utc|utc }}</p>
+    {% if analysis.result %}
+      <strong>{{ status }}</strong><p>{{ analysis.result.resumen }}</p>
+      <h3>Evidencias</h3><ul>{% for item in analysis.result.evidencias %}<li>{{ item.detalle }}</li>{% endfor %}</ul>
+      <p>Prioridad de revisión: {{ analysis.result.prioridad }}</p>
+      {% if analysis.usage and analysis.usage.cost is defined %}<p>Coste informado: USD {{ analysis.usage.cost }}</p>{% endif %}
+      <h3>Limitaciones</h3><ul>{% for item in analysis.result.limitaciones %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% elif analysis.error %}<p>{{ analysis.error }}</p>{% endif %}
+  {% else %}<p>{{ status }}</p>{% if previous %}<p>Análisis anterior con referencia v{{ previous.reference_version }} · {{ previous.started_at_utc|utc }}</p>{% endif %}{% endif %}
+</section>
+<div class="pair">
+  <section class="surface">
+    <h2>Revisión humana</h2>
+    <form data-action action="{{ url_for('record_content_review', observation_id=observation.id) }}" method="post">
+      <label>Nombre de quien revisa<input name="reviewer" required maxlength="120"></label>
+      <label>Decisión<select name="decision"><option>Pendiente de revisión</option><option>Revisión realizada</option><option>Cambio legítimo</option></select></label>
+      <button type="submit">Guardar revisión</button><p role="status" class="feedback"></p>
+    </form>
+    {% if reviews %}<ul class="records">{% for review in reviews %}<li><strong>{{ review.decision }}</strong><span>{{ review.reviewer }} · {{ review.reviewed_at_utc|utc }}</span></li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="surface">
+    <h2>Aprobar referencia</h2>
+    <p>Aprueba esta observación después de revisar su captura, texto y enlaces.</p>
+    <form data-action action="{{ url_for('approve_from_dashboard', observation_id=observation.id) }}" method="post">
+      <label>Nombre de quien aprueba<input name="reviewer" required maxlength="120"></label>
+      <button type="submit" class="secondary">Aprobar esta observación</button><p role="status" class="feedback"></p>
+    </form>
+  </section>
+</div>
+{% endblock %}

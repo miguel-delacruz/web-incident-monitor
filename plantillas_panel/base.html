@@ -1,0 +1,31 @@
+{% from "iconos.html" import icon %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Web Incident Monitor{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('recursos_panel', path='panel.css') }}">
+  <script defer src="{{ url_for('recursos_panel', path='panel.js') }}"></script>
+</head>
+<body{% if refresh %} data-refresh{% endif %}>
+  {% set location = request.url.path %}
+  <a class="skip-link" href="#main-content">Ir al contenido</a>
+  <div class="workspace">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard_home') }}">
+        <span class="brand-mark">{{ icon('brand') }}</span>
+        <span>Web Incident<br>Monitor</span>
+      </a>
+      <nav class="navigation" aria-label="Principal">
+        <a class="nav-link{% if location == '/' %} active{% endif %}" href="{{ url_for('dashboard_home') }}"{% if location == '/' %} aria-current="page"{% endif %}>{{ icon('overview') }}<span>Resumen</span></a>
+        <a class="nav-link{% if location.startswith('/sites/') and location != '/sites/laboratorio' or location.startswith('/observations/') %} active{% endif %}" href="{{ url_for('dashboard_home') }}#sitios">{{ icon('sites') }}<span>Sitios</span></a>
+        <a class="nav-link{% if location == '/sites/laboratorio' %} active{% endif %}" href="{{ url_for('dashboard_site', site_id='laboratorio') }}"{% if location == '/sites/laboratorio' %} aria-current="page"{% endif %}>{{ icon('lab') }}<span>Laboratorio</span></a>
+      </nav>
+      <span class="sidebar-foot"><i aria-hidden="true"></i> Panel local</span>
+    </aside>
+    <main id="main-content" class="shell">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+name: Pruebas y entrega de imagen
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      fallo_controlado:
+        description: Demostrar una prueba fallida sin publicar
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir la imagen de pruebas
+        run: docker build --target pruebas -t monitor:pruebas .
+      - name: Ejecutar pruebas sin red externa
+        run: docker run --rm --network none --shm-size 128m -e OPENROUTER_LIVE_ENABLED=0 monitor:pruebas
+      - name: Demostrar el rechazo de una prueba fallida
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.fallo_controlado }}
+        run: docker run --rm --network none --entrypoint python monitor:pruebas -c 'import pathlib, pytest; p = pathlib.Path("/tmp/test_control.py"); p.write_text("def test_control():\n    assert False, \"Fallo controlado\"\n"); raise SystemExit(pytest.main([str(p), "-q", "-p", "no:cacheprovider"]))'
+      - name: Construir la imagen de ejecución
+        run: docker build --target runtime -t monitor:verificado .
+
+  publicar:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publicar la imagen con la versión del commit
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          nombre="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build --target runtime \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "$nombre:$GITHUB_SHA" .
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$nombre:$GITHUB_SHA"
+          docker logout ghcr.io

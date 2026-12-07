@@ -1,0 +1,10 @@
+[
+  {
+    "id": "laboratorio",
+    "name": "Estudio Jurídico Aurora",
+    "url": "http://laboratorio:8011/",
+    "activity": "Asesoría legal para pequeñas empresas",
+    "expected_language": "es",
+    "identity_elements": ["Estudio Jurídico Aurora", "Nuestros servicios"]
+  }
+]

@@ -4,9 +4,10 @@ import sqlite3
 from dataclasses import asdict
 from pathlib import Path
 
-from check_http import check_url
-from sites import load_sites
-from storage import open_database, recent_checks, save_check
+from comprobar_http import check_url
+from incidentes import list_incidents
+from sitios import load_sites
+from persistencia import open_database, recent_checks, save_check
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,9 +22,18 @@ def main(argv: list[str] | None = None) -> int:
     history = commands.add_parser("history", help="Consulta los últimos resultados guardados.")
     history.add_argument("site_id")
     history.add_argument("--limit", type=int, default=5)
+
+    incidents = commands.add_parser("incidents", help="Consulta los incidentes y sus evidencias.")
+    incidents.add_argument("site_id")
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "incidents":
+            with open_database(args.db) as db:
+                rows = list_incidents(db, args.site_id)
+            print(json.dumps(rows, indent=2))
+            return 0
+
         if args.command == "history":
             with open_database(args.db) as db:
                 rows = recent_checks(db, args.site_id, limit=args.limit)

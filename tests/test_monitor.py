@@ -5,10 +5,10 @@ from dataclasses import replace
 import httpx2
 import pytest
 
-from check_http import CheckResult, check_url
+from comprobar_http import CheckResult, check_url
 from monitor import main
-from sites import Site, load_sites
-from storage import open_database, recent_checks, save_check
+from sitios import Site, load_sites
+from persistencia import open_database, recent_checks, save_check
 
 
 PROFILE = {

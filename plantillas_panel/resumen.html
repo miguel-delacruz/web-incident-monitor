@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icon %}
+{% block content %}
+<div class="heading overview-heading">
+  <div>
+    <h1>Monitoreo de sitios</h1>
+    <p>Disponibilidad HTTP y observaciones de contenido</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('dashboard_site', site_id='laboratorio') }}">{{ icon('lab') }} Abrir laboratorio</a>
+</div>
+
+<div class="overview-grid">
+  <div class="overview-main">
+    <div class="metrics" aria-label="Resumen de monitoreo">
+      <div class="metric"><span class="tile-icon lavender">{{ icon('sites') }}</span><div><span>Sitios</span><strong>{{ sites|length }}</strong></div></div>
+      <div class="metric"><span class="tile-icon peach">{{ icon('pulse') }}</span><div><span>Incidentes abiertos</span><strong>{{ open_count }}</strong></div></div>
+      <div class="metric"><span class="tile-icon lime">{{ icon('capture') }}</span><div><span>Sitios observados</span><strong>{{ sites|selectattr('observation')|list|length }}</strong></div></div>
+    </div>
+
+    <section class="surface activity" aria-labelledby="activity-title">
+      <header class="section-head">
+        <div><h2 id="activity-title">Tiempo de respuesta</h2>{% if measured %}<p>{{ measured.name }}</p>{% endif %}</div>
+        {% if measured %}<a class="text-link" href="{{ url_for('dashboard_site', site_id=measured.id) }}#historial">Ver historial</a>{% endif %}
+      </header>
+      {% if activity %}
+        <div class="chart" aria-label="Últimas comprobaciones y duración en milisegundos">
+          {% for check in activity %}
+            <div class="chart-col">
+              <span class="chart-value">{{ check.duration_ms|round|int }} ms</span>
+              <div class="chart-track"><span class="chart-bar{% if check.error %} failed{% elif loop.last %} latest{% endif %}" style="--bar-height: {{ check.relative_height }}%"></span></div>
+              <time datetime="{{ check.checked_at_utc }}" title="{{ check.checked_at_utc|utc }}">{{ check.hour_utc }}</time>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="chart-caption">Hora UTC</p>
+      {% else %}<div class="empty-chart"><span class="tile-icon lavender">{{ icon('pulse') }}</span><p>Las comprobaciones aparecerán aquí cuando el monitor guarde resultados.</p></div>{% endif %}
+    </section>
+  </div>
+
+  <section class="feature" id="evidencia" aria-labelledby="evidence-title">
+    <img class="feature-art" src="{{ url_for('recursos_panel', path='ilustracion-evidencia.png') }}" width="1536" height="1024" alt="">
+    <div class="feature-body">
+      <span class="feature-label">{{ icon('capture') }} Última evidencia</span>
+      {% if featured %}
+        <h2 id="evidence-title">{{ featured.name }}</h2>
+        <p>{{ featured.content }}<br>{{ featured.observation.observed_at_utc|utc }}</p>
+        <a class="button feature-button" href="{{ url_for('dashboard_observation', observation_id=featured.observation.id) }}">Ver observación</a>
+      {% else %}
+        <h2 id="evidence-title">Sin observaciones</h2>
+        <p>Toma una captura del laboratorio para revisar su contenido.</p>
+        <a class="button feature-button" href="{{ url_for('dashboard_site', site_id='laboratorio') }}">Ir al laboratorio</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="surface sites-panel" id="sitios" aria-labelledby="site-heading">
+  <header class="section-head"><h2 id="site-heading">Sitios monitoreados</h2></header>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Sitio</th><th>Disponibilidad HTTP</th><th>Contenido</th><th>Última observación</th></tr></thead>
+      <tbody>
+      {% for site in sites %}
+        <tr>
+          <td><a href="{{ url_for('dashboard_site', site_id=site.id) }}">{{ site.name }}</a><small>{{ site.url }}</small></td>
+          <td><span class="status {% if site.open_incident %}danger{% elif site.http == 'Disponible' %}healthy{% endif %}">{{ site.http }}</span>{% if site.stale %}<small>Datos antiguos</small>{% endif %}</td>
+          <td>{% if site.observation %}<a class="content-link" href="{{ url_for('dashboard_observation', observation_id=site.observation.id) }}">{{ site.content }}</a>{% else %}{{ site.content }}{% endif %}</td>
+          <td>{{ site.observation.observed_at_utc|utc if site.observation else 'Sin observaciones' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

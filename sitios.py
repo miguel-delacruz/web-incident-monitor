@@ -1,7 +1,9 @@
 import json
+import os
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx2
 
@@ -14,6 +16,15 @@ class Site:
     activity: str
     expected_language: str
     identity_elements: tuple[str, ...]
+
+
+def can_observe(url: str) -> bool:
+    target = urlsplit(url)
+    return target.scheme == "http" and (
+        target.hostname == "127.0.0.1" or (
+            target.hostname == "laboratorio" and url == os.getenv("MONITOR_LAB_URL")
+        )
+    )
 
 
 def load_sites(path: Path) -> dict[str, Site]:

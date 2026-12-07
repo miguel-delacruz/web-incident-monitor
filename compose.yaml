@@ -1,0 +1,45 @@
+x-monitor: &monitor
+  image: ${MONITOR_IMAGE:-web-incident-monitor:local}
+  init: true
+
+services:
+  web:
+    <<: *monitor
+    build:
+      context: ${MONITOR_BUILD_CONTEXT:-.}
+      target: runtime
+    ports:
+      - "127.0.0.1:8010:8010"
+    environment:
+      MONITOR_COMPOSE: "1"
+      MONITOR_LAB_URL: http://laboratorio:8011/
+    volumes:
+      - monitor-data:/app/data
+    depends_on:
+      laboratorio:
+        condition: service_healthy
+    shm_size: 128m
+
+  worker:
+    <<: *monitor
+    command: ["python", "monitor_periodico.py", "--config", "sitios.compose.example.json", "--capturas", "--intervalo-laboratorio"]
+    environment:
+      MONITOR_LAB_URL: http://laboratorio:8011/
+    volumes:
+      - monitor-data:/app/data
+    depends_on:
+      laboratorio:
+        condition: service_healthy
+    shm_size: 128m
+
+  laboratorio:
+    <<: *monitor
+    command: ["python", "-m", "uvicorn", "laboratorio:app", "--host", "0.0.0.0", "--port", "8011"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8011/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  monitor-data:

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icon %}
+{% block title %}{{ site.name }} · Web Incident Monitor{% endblock %}
+{% block content %}
+<div class="heading">
+  <a href="{{ url_for('dashboard_home') }}">Todos los sitios</a>
+  <h1>{{ site.name }}</h1>
+  <p>{{ site.url }}</p>
+</div>
+<div class="pair">
+  <section class="surface summary-tile"><span class="tile-icon lime">{{ icon('pulse') }}</span><div><h2>Disponibilidad HTTP</h2><p>{{ site.http }}{% if site.stale %} · Datos antiguos{% endif %}</p></div></section>
+  <section class="surface summary-tile"><span class="tile-icon lavender">{{ icon('capture') }}</span><div><h2>Contenido</h2><p>{{ site.content }}</p></div></section>
+</div>
+<section class="surface">
+  <header class="section-head">
+    <div><h2>Observaciones</h2>
+      {% if reference %}<a href="{{ url_for('dashboard_observation', observation_id=reference.observation_id) }}">Referencia v{{ reference.version }}</a>
+      {% else %}<p>Sin referencia aprobada.</p>{% endif %}
+    </div>
+    {% if can_capture %}<form data-action action="{{ url_for('capture_from_dashboard', site_id=site.id) }}" method="post">
+      <button type="submit">Tomar captura</button><p role="status" class="feedback"></p>
+    </form>{% endif %}
+  </header>
+  {% if can_change_lab_mode %}<form class="lab-controls" data-action data-stay action="{{ url_for('set_lab_mode_from_dashboard') }}" method="post">
+    <label>Escenario del laboratorio<select name="mode" required>
+      <option value="" selected disabled>Elegir escenario</option>
+      <option value="normal">Normal</option><option value="legitimo">Cambio legítimo</option>
+      <option value="sutil">Cambio sutil</option><option value="sustitucion">Contenido sustituido</option>
+      <option value="vacia">Página vacía</option><option value="503">HTTP 503</option><option value="demora">Demora</option>
+    </select></label><button class="secondary" type="submit">Cambiar escenario</button>
+    <p role="status" class="feedback"></p>
+  </form>{% endif %}
+  {% if observations %}<ul class="records">
+    {% for item in observations %}
+      <li><a href="{{ url_for('dashboard_observation', observation_id=item.id) }}">{{ item.observed_at_utc|utc }}</a>
+      <span>{{ 'HTTP ' ~ item.status_code if item.status_code else 'Sin respuesta HTTP' }}{% if item.navigation_error %} · {{ item.navigation_error }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>{% endif %}
+</section>
+<section class="surface"><h2>Incidentes de disponibilidad</h2>
+  {% if incidents %}<ul class="records">
+    {% for incident in incidents %}<li><strong>Confirmado {{ incident.confirmed_at_utc|utc }}</strong><span>{{ 'Recuperado ' ~ (incident.recovered_at_utc|utc) if incident.recovered_at_utc else 'Abierto' }}</span></li>{% endfor %}
+  </ul>{% else %}<p>Sin incidentes registrados.</p>{% endif %}
+</section>
+<section class="surface" id="historial"><h2>Historial HTTP</h2>
+  {% if checks %}<div class="table-scroll"><table>
+    <thead><tr><th>Fecha UTC</th><th>HTTP</th><th>Duración</th><th>Error</th></tr></thead>
+    <tbody>{% for check in checks %}<tr><td>{{ check.checked_at_utc|utc }}</td><td>{{ check.status_code or 'Sin respuesta' }}</td><td>{{ check.duration_ms }} ms</td><td>{{ check.error or '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p>Sin comprobaciones guardadas.</p>{% endif %}
+</section>
+{% endblock %}

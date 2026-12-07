@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import httpx2
 import pytest
 
-from check_http import check_url
+from comprobar_http import check_url
 
 URL = "https://example.test/"
 

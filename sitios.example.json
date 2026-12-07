@@ -1,0 +1,18 @@
+[
+  {
+    "id": "personal",
+    "name": "Sitio personal de Miguel",
+    "url": "https://migueldelacruz.com",
+    "activity": "Portafolio personal",
+    "expected_language": "es",
+    "identity_elements": ["Miguel de la Cruz", "Portafolio"]
+  },
+  {
+    "id": "local",
+    "name": "Aplicación local",
+    "url": "http://127.0.0.1:8000/health",
+    "activity": "Comprobación del proceso web",
+    "expected_language": "es",
+    "identity_elements": ["Web Incident Monitor"]
+  }
+]
